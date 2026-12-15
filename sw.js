@@ -3,7 +3,7 @@
  * - data/videos.json 은 네트워크 우선: 새 목록을 먼저 받고, 네트워크가 없을 때만 마지막 목록을 쓴다.
  * - 유튜브 영상(iframe)·썸네일은 캐시하지 않는다. 원본은 항상 유튜브에서 직접 재생된다.
  */
-const CACHE_NAME = 'travel-file-v2';
+const CACHE_NAME = 'travel-file-v3'; // v3: 광고를 급똥·서식왕 두 앱으로 정리(다른 앱 항목·복사 아이콘 제거)
 const SHELL = [
   './',
   './index.html',
@@ -16,9 +16,6 @@ const SHELL = [
   './splash.webp',
   './icons/ad-geupddong.png',
   './icons/ad-seosikwang.png',
-  './icons/ad-mukbang.png',
-  './icons/ad-fun.png',
-  './icons/ad-danceshorts.png',
   './pkl-rate.js'
 ];
 

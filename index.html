@@ -1067,19 +1067,7 @@
     { icon: "👑", title: "원서식은 — 서식왕", sub: "필요한 서식 한 곳에서",
       img: "icons/ad-seosikwang.png", name: "서식왕",
       line: "관공서·법원·은행 서식 2,388종, 원본 그대로",
-      url: "https://kiyoung762-design.github.io/docuhub/" },
-    { icon: "🍳", title: "먹방파일 — 먹방·요리", sub: "먹방과 요리 한 편씩",
-      img: "icons/ad-mukbang.png", name: "먹방파일",
-      line: "먹방·요리 영상을 한 편씩 모아 보기",
-      url: "https://kiyoung762-design.github.io/mukbang-file/" },
-    { icon: "😂", title: "꿀잼파일 — 예능·웃긴", sub: "웃긴 영상 한 편씩",
-      img: "icons/ad-fun.png", name: "꿀잼파일",
-      line: "예능·웃긴 영상을 한 편씩 이어 보기",
-      url: "https://kiyoung762-design.github.io/fun-file/" }
-    ,{ icon: "🗂️", title: "사건파일 — 실화 범죄", sub: "실화 범죄·미스터리 한 편씩",
-      img: "icons/ad-danceshorts.png", name: "사건파일",
-      line: "실화 범죄·미스터리 스토리텔링을 한 편씩",
-      url: "https://kiyoung762-design.github.io/danceshorts/" }
+      url: "https://kiyoung762-design.github.io/docuhub/" }
   ];
   function makePromo(n) {
     var p = PROMOS[n % PROMOS.length];
@@ -1103,11 +1091,11 @@
   }
 
   /* ── 목록의 앱 소개 카드 ────────────────
-     목록이 첫 화면이 되면서 광고가 보일 자리는 목록이다. 영상 9칸마다 한 칸씩,
+     목록이 첫 화면이 되면서 광고가 보일 자리는 목록이다. 영상 6칸마다 한 칸씩,
      급똥과 서식왕을 번갈아 둔다. 영상 칸보다 크게(아이콘 88px·두 줄 문구·'지금 열기' 버튼) 둔다.
      분류·'안 본 영상만'과 상관없이 흐름에 섞이지만,
      편수(칩 숫자·"N편")에는 넣지 않는다 — 광고가 영상 수를 부풀리면 안 된다. */
-  var AD_GAP = 6;          // 영상 6칸마다 광고 1칸 (시드 20편대에서 다른 앱 카드가 함께 보이도록)
+  var AD_GAP = 6;          // 영상 6칸마다 광고 1칸 — 급똥·서식왕이 번갈아 나온다
   function makeAdCard(n) {
     var p = PROMOS[n % PROMOS.length];
     var a = document.createElement("a");
@@ -2317,7 +2305,7 @@
     var curId = appMode === "feed" && VIEW[idx] ? VIEW[idx].id : "";
     var adN = 0;
     items.forEach(function (v, i) {
-      if (i && i % AD_GAP === 0) grid.appendChild(makeAdCard(adN++));   // 영상 9칸마다 광고 1칸
+      if (i && i % AD_GAP === 0) grid.appendChild(makeAdCard(adN++));   // 영상 6칸마다 광고 1칸
       grid.appendChild(makeCard(v, i, v.id === curId));
     });
     sheetBodyEl.appendChild(grid);
