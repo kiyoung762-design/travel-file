@@ -6,7 +6,7 @@
 <title>여행파일 — 여행·풍경 한 편씩</title>
 <meta name="description" content="국내·해외 여행과 풍경 영상을 한 화면에 하나씩. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-15-v2">
+<meta name="app-build" content="2026-12-15-v3">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -306,6 +306,34 @@
   .fs-exit:active{transform:scale(.93)}
   .slide.fs .fs-exit{display:grid}
 
+  /* ── 전체화면 아래 한 줄 광고 (급똥 · 서식왕) ──────────
+     가로 전체화면에서만 화면 맨 아래에 얇게 붙는다. 재생기·유튜브 컨트롤·'건너뛰기' 버튼과
+     겹치지 않도록 영상 영역(.feed)의 아래를 이 높이만큼 비워 두고, 비운 자리에만 놓는다. */
+  :root{--fsad-h:40px}
+  .fs-ad{
+    display:none; position:fixed; left:0; right:0; bottom:0; z-index:45;
+    height:calc(var(--fsad-h) + env(safe-area-inset-bottom));
+    padding-bottom:env(safe-area-inset-bottom); box-sizing:border-box;
+    background:rgba(10,10,12,.88); border-top:1px solid rgba(255,255,255,.12);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  }
+  body.fs-on .fs-ad, body.fs-css .fs-ad{display:flex}
+  .fs-ad a{
+    flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:6px;
+    height:var(--fsad-h); padding:0 8px; text-decoration:none; color:#fff;
+  }
+  .fs-ad a + a{border-left:1px solid rgba(255,255,255,.1)}
+  .fs-ad a:active{background:rgba(255,255,255,.08)}
+  .fs-ad .ad-tag{
+    flex:none; font-style:normal; font-size:8.5px; font-weight:700; letter-spacing:.2px;
+    line-height:1.5; color:#fff; background:rgba(255,59,107,.88); border-radius:3px; padding:0 4px;
+  }
+  .fs-ad img{width:22px; height:22px; border-radius:6px; flex:none; display:block}
+  .fs-ad b{font-size:12px; font-weight:700; letter-spacing:-.2px; white-space:nowrap}
+  .fs-ad span{font-size:10.5px; color:rgba(255,255,255,.55); white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis}
+  @media (max-width:640px){ .fs-ad span{display:none} }
+
   .fs-tip{
     position:absolute; z-index:6; left:50%; top:calc(18px + env(safe-area-inset-top));
     transform:translateX(-50%); padding:6px 12px; border-radius:999px;
@@ -510,7 +538,8 @@
   /* 전체화면(가로)에서는 목록을 통째로 숨긴다 — 분할은 전체화면이 아닐 때만 */
   body.fs-on .sheet, body.fs-css .sheet{display:none !important}
   body.fs-on .feed, body.fs-css .feed{
-    top:0 !important; bottom:0 !important; height:auto !important; transition:none !important;
+    top:0 !important; bottom:calc(var(--fsad-h) + env(safe-area-inset-bottom)) !important;
+    height:auto !important; transition:none !important;
   }
 </style>
 </head>
@@ -594,6 +623,7 @@
 </header>
 
 <div class="pbar" id="pbar" aria-label="전체 위치"><div class="track"><div class="thumb" id="pthumb"></div></div></div>
+<div class="fs-ad" id="fsAd" aria-label="앱 소개 (광고)"></div>
 <main class="feed" id="feed" aria-live="polite">
   <div class="empty"><b>여행파일</b><p>여행 영상을 불러오는 중…</p></div>
 </main>
@@ -989,7 +1019,7 @@
         updateCounter();
         return;
       }
-      if (appMode === "home") { appMode = "feed"; hideSheet(); document.body.classList.remove("home"); pushFeedState(); }   // 새로고침 복귀는 보던 영상부터
+      if (appMode === "home") { appMode = "feed"; enterSplitStart(); pushSplitState(); }   // 새로고침 복귀도 분할로 — 위 영상·아래 목록
       var resumeAt = resumeId ? idxOfId(resumeId) : -1;
       var start = resumeAt >= 0 ? resumeAt : pickStartAt();   // 열 때마다(필터를 바꿀 때마다) 다른 영상부터
       idx = start;
@@ -1071,10 +1101,12 @@
   var PROMOS = [
     { icon: "🚽", title: "급할 땐 — 급똥", sub: "가까운 화장실 바로 찾기",
       img: "icons/ad-geupddong.png", name: "급똥",
+      short: "가까운 화장실",
       line: "지금 급할 때, 가장 가까운 화장실로 바로 안내",
       url: "https://kiyoung762-design.github.io/toiletsos/" },
     { icon: "👑", title: "원서식은 — 서식왕", sub: "필요한 서식 한 곳에서",
       img: "icons/ad-seosikwang.png", name: "서식왕",
+      short: "서식 2,388종",
       line: "관공서·법원·은행 서식 2,388종, 원본 그대로",
       url: "https://kiyoung762-design.github.io/docuhub/" }
   ];
@@ -2104,10 +2136,9 @@
     var hit = VIEW.findIndex(function (v) { return v.id === id; });
     if (hit < 0) return false;
     deepLinkDone = true;
-    appMode = "feed";                 // 공유 링크로 들어오면 목록을 거치지 않고 바로 그 영상
-    hideSheet();
-    document.body.classList.remove("home");
-    pushFeedState();                  // 뒤로가기 → 목록
+    appMode = "feed";                 // 공유 링크로 들어와도 위 영상·아래 목록(분할)로 바로
+    enterSplitStart();
+    pushSplitState();                 // 뒤로가기 → 목록
     idx = hit;
     updateCounter();
     setTimeout(function () { goTo(hit); updateCounter(); }, 50);
@@ -2371,6 +2402,7 @@
      재생 중(전체화면 아님)에 목록을 열면 영상은 위에 붙은 채로 계속 흐르고, 목록이 아래에서 열린다.
      목록은 세로로 넘기고, 사이 손잡이(⠿)를 끌면 영상 영역이 커지거나 작아진다(유튜브 미니플레이어 감각). */
   var splitOn = false;
+  var splitHome = false;        // 첫 화면 목록에서 들어와 저절로 열린 분할인지
   var splitFromBack = false;      // 뒤로가기로 연 분할인지
   var backArm = false;            // 피드에서 뒤로가기 한 번은 분할 목록을 연다
   var stageH = 0;
@@ -2429,6 +2461,7 @@
     if (splitOn || FS || appMode !== "feed" || !ALL.length) return;
     splitOn = true;
     splitFromBack = !!fromBack;
+    splitHome = false;
     backArm = false;
     setStage(stageDefault(), true);              // 영상 영역 높이를 먼저 잡고
     sheetOpen = true;
@@ -2444,6 +2477,44 @@
     if (card) { try { card.scrollIntoView({ block: "center" }); } catch (e) {} }
     else sheetBodyEl.scrollTop = 0;
     splitResize();
+  }
+
+  /* 목록(첫 화면)에서 영상을 고른 그 순간부터 분할로 시작한다 — 위: 영상, 아래: 목록.
+     목록을 닫았다 다시 열지 않고, 떠 있던 목록을 그대로 두고 영상만 위에 얹는다. */
+  function enterSplitStart() {
+    if (splitOn || FS || appMode !== "feed" || !ALL.length) return;
+    splitOn = true;
+    splitHome = true;              // 뒤로가기 한 번이면 첫 화면 목록 (▦ 로 연 분할과 구분)
+    splitFromBack = false;
+    backArm = false;
+    setStage(stageDefault(), true);
+    sheetOpen = true;
+    sheetHome = false;
+    sheetDirtyFeed = false;
+    sheetWasPlaying = true;
+    renderSheet();
+    sheetEl.classList.add("on");
+    sheetEl.setAttribute("aria-hidden", "false");
+    document.body.classList.add("split-on", "sheet-on");
+    document.body.classList.remove("home");
+    splitResize();
+  }
+
+  /* 목록에서 고른 칸이 보이게 — 시트가 분할 자리로 내려오는 동안(전환 0.22s) 목록의 보이는 높이가
+     달라지므로, 지금 한 번과 전환이 끝난 뒤에 한 번 더 가운데로 맞춘다. */
+  function scrollListTo(id) {
+    function go() {
+      var card = id ? sheetBodyEl.querySelector('.card[data-id="' + id + '"]') : null;
+      if (card) { try { card.scrollIntoView({ block: "center" }); } catch (e) {} }
+      else if (!id) sheetBodyEl.scrollTop = 0;
+    }
+    go();
+    setTimeout(go, 280);
+  }
+
+  /* 분할로 들어갔다는 이력 — 뒤로가기로 닫으면 첫 화면 목록으로 */
+  function pushSplitState() {
+    try { if (!(history.state && history.state.dsSplit)) history.pushState({ dsSplit: 1 }, ""); } catch (e) {}
   }
 
   function leaveSplit() {
@@ -2492,6 +2563,28 @@
     });
   })();
 
+  /* ── 가로 전체화면 아래 한 줄 광고 ─────────────
+     두 앱(급똥·서식왕)을 나란히 두고, 누르면 새 창으로 연다.
+     영상 영역의 아래를 이 높이만큼 비워 두므로(--fsad-h) 유튜브 컨트롤·건너뛰기 버튼을 가리지 않는다. */
+  function buildFsAd() {
+    var el = $("#fsAd");
+    if (!el || el.children.length) return;
+    PROMOS.forEach(function (p) {
+      var a = document.createElement("a");
+      a.href = p.url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.setAttribute("aria-label", "광고 · " + p.name + " 앱 열기 (새 창)");
+      var tg = document.createElement("i"); tg.className = "ad-tag"; tg.textContent = "광고";
+      var img = document.createElement("img");
+      img.src = p.img; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+      var b = document.createElement("b"); b.textContent = p.name;
+      var s = document.createElement("span"); s.textContent = p.short || "";
+      a.appendChild(tg); a.appendChild(img); a.appendChild(b); a.appendChild(s);
+      el.appendChild(a);
+    });
+  }
+
   /* ── 목록 ⇄ 피드 오가기 ─────────────────
      · 목록은 첫 화면이다. 앱을 열면 재생 없이 목록이 뜨고, 칸을 고르면 그 영상부터 피드가 시작된다.
      · 피드에서 ▦ 나 뒤로가기(안드로이드)를 누르면 목록으로 돌아온다. 돌아올 때 재생은 멈춘다. */
@@ -2503,6 +2596,7 @@
   function showHome(initial) {
     appMode = "home";
     sheetHome = true;
+    splitHome = false;
     if (splitOn) {                                   // 분할이 열려 있으면 접고 첫 화면으로
       splitOn = false;
       document.body.classList.remove("split-on", "split-drag");
@@ -2539,7 +2633,7 @@
     document.body.classList.remove("sheet-on");
   }
   function unwindHistory() {
-    if (history.state && history.state.dsSheet) {
+    if (history.state && (history.state.dsSheet || history.state.dsSplit)) {
       popGuardAt = Date.now();            // 바로 이 back() 이 부른 popstate 는 건너뛴다
       try { history.back(); } catch (e) { popGuardAt = 0; }
     }
@@ -2585,9 +2679,10 @@
     var fromHome = sheetHome;
     appMode = "feed";
     if (fromHome) {
-      hideSheet();
-      document.body.classList.remove("home");
-      pushFeedState();                             // 뒤로가기 → 목록
+      /* 고른 순간부터 분할 — 목록은 그대로 두고 영상만 위에 얹는다 */
+      enterSplitStart();
+      scrollListTo(id);                        // 고른 칸이 목록 가운데로
+      pushSplitState();                        // 뒤로가기 → 첫 화면 목록
       showFeedHint();
     } else {
       hideSheet();
@@ -2634,7 +2729,8 @@
   });
   window.addEventListener("popstate", function () {
     if (popGuardAt && Date.now() - popGuardAt < 1200) { popGuardAt = 0; return; }
-    if (splitOn) {                                  // 분할 목록 닫고 영상으로
+    if (splitOn) {
+      if (splitHome) { showHome(false); return; }   // 목록에서 들어온 분할 → 뒤로가기 한 번이면 첫 화면 목록
       var wasBack = splitFromBack;
       closeSheet(true);
       if (wasBack) backArm = false;
@@ -2702,6 +2798,7 @@
 
   /* ── 시작 ─────────────────────────────── */
   renderInAppBar();
+  buildFsAd();                      // 가로 전체화면 아래 한 줄 광고(급똥·서식왕)
   loadYT().catch(function () {});   // 첫 재생이 빨라지도록 API를 미리 받아 둔다
   startWatchClock();                // 본 영상 기록용 재생 시간 측정
   showHome(true);                   // 첫 화면은 목록 — 스플래시 뒤로 목록이 보인다
