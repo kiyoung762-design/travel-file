@@ -6,7 +6,7 @@
 <title>여행파일 — 여행·풍경 한 편씩</title>
 <meta name="description" content="국내·해외 여행과 풍경 영상을 한 화면에 하나씩. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-15-v4">
+<meta name="app-build" content="2026-12-15-v5">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -161,17 +161,27 @@
   .promo-tx b{font-size:11.5px; font-weight:600; letter-spacing:-.2px}
   .promo-tx span{font-size:10px; color:rgba(255,255,255,.5)}
 
-  /* 아래 전체 스크롤바 — 지금 위치 표시 + 손가락으로 끌어 원하는 영상으로 점프.
-     왼쪽에 10초 뒤로·앞으로 버튼(◀10 · 10▶)을 나란히 둔다.
-     오른쪽 아래는 유튜브 광고 '건너뛰기' 버튼 자리라 비워 둔다 — 그래서 두 버튼 모두 왼쪽에 모았다.
+  /* 아래 컨트롤 줄 — 영상 '안' 위치를 보여 주는 타임라인(유튜브 빨간 바)과 10초 뒤로·앞으로 버튼.
+     바를 끌거나 누르면 그 영상 안 원하는 지점으로 건너뛴다(영상 사이 이동이 아니라 영상 속 이동).
+     왼쪽에 ◀10, 가운데 타임라인, 오른쪽에 10▶ — 타임라인 양옆에 지난 시간·전체 시간(0:22 / 15:03).
+     오른쪽 아래는 유튜브 광고 '건너뛰기' 버튼 자리라 광고가 흐르는 동안에는 이 줄을 통째로 숨긴다(JS).
      컨테이너의 빈 자리는 pointer-events:none — 그 아래 재생기 탭(건너뛰기)을 막지 않는다. */
-  .pbar{position:fixed; left:50%; transform:translateX(-50%); bottom:0; z-index:40;
-    width:var(--app-w); max-width:100%; height:30px; padding:0 12px calc(env(safe-area-inset-bottom));
-    display:flex; align-items:center; gap:8px; box-sizing:border-box; pointer-events:none}
-  .pbar .track{position:relative; flex:1; height:3px; border-radius:2px; background:rgba(255,255,255,.14);
-    pointer-events:auto; touch-action:none}
-  .pbar .thumb{position:absolute; top:50%; height:3px; border-radius:2px; background:var(--accent);
-    transform:translateY(-50%); min-width:24px}
+  .pbar{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(4px + env(safe-area-inset-bottom));
+    z-index:40; width:var(--app-w); max-width:100%; height:30px; padding:0 10px;
+    display:flex; align-items:center; gap:7px; box-sizing:border-box; pointer-events:none}
+  .pbar .vt{flex:none; min-width:26px; text-align:center; font-size:9.5px; font-weight:600; letter-spacing:-.1px;
+    color:rgba(255,255,255,.74); font-variant-numeric:tabular-nums; text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .pbar .track{position:relative; flex:1 1 auto; min-width:0; height:18px;
+    pointer-events:auto; touch-action:none; cursor:pointer}
+  .pbar .track::before{content:""; position:absolute; left:0; right:0; top:50%; height:3px;
+    transform:translateY(-50%); border-radius:2px; background:rgba(255,255,255,.22)}
+  .pbar .buf{position:absolute; left:0; top:50%; height:3px; width:0; transform:translateY(-50%);
+    border-radius:2px; background:rgba(255,255,255,.36)}
+  .pbar .thumb{position:absolute; left:0; top:50%; height:3px; width:0; border-radius:2px;
+    background:#ff2b2b; transform:translateY(-50%)}
+  .pbar .thumb::after{content:""; position:absolute; right:-4.5px; top:50%; width:9px; height:9px;
+    border-radius:50%; background:#fff; transform:translateY(-50%); box-shadow:0 1px 4px rgba(0,0,0,.55)}
+  .pbar.drag .thumb{height:5px}          /* 끄는 동안에는 조금 굵게 */
   /* 두 번 탭 10초 이동 피드백 — 유튜브처럼 누른 쪽에 물결과 함께 "-10초/+10초" */
   .sk-ripple{
     position:absolute; top:50%; transform:translateY(-50%); z-index:5;
@@ -568,23 +578,26 @@
   body.split-on .sheet-head{padding-top:2px}
   body.split-on .sheet-body{touch-action:pan-y}
 
-  /* ── 10초 이동 버튼 — 분할·가로 전체화면에서는 진행 바 없이 버튼만 띄운다 ──
-     분할: 영상 바로 아래(목록 손잡이 위) 왼쪽 · 전체화면: 아래 광고 줄 바로 위 왼쪽.
-     오른쪽 아래는 유튜브 광고 '건너뛰기' 버튼 자리라 절대 쓰지 않는다. */
+  /* ── 컨트롤 줄 — 분할·가로 전체화면에서는 영상 폭에 맞춘 둥근 띠로 띄운다 ──
+     분할: 영상과 목록 사이 빈 띠(영상 바로 아래) · 전체화면: 아래 광고 줄 바로 위.
+     분할에서 영상 밖에 두는 이유 — 유튜브 광고의 '건너뛰기' 버튼은 재생기 오른쪽 아래에 뜨는데,
+     광고가 언제 시작되는지 IFrame API가 알려 주지 않아서 그 자리는 늘 비워 둬야 한다.
+     전체화면에서는 줄의 오른쪽 끝을 그 '건너뛰기' 자리만큼 비운다(재생기 기준으로 JS가 계산). */
   body.split-on .pbar, body.fs-on .pbar, body.fs-css .pbar{
-    display:flex; width:auto; max-width:none; height:28px; padding:0 5px; gap:5px;
-    border-radius:999px; background:rgba(10,10,12,.55); border:1px solid rgba(255,255,255,.14);
+    display:flex; height:30px; padding:0 8px; gap:6px; max-width:none;
+    border-radius:12px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14);
     backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); pointer-events:none;
   }
-  /* 진행 바도 그대로 보인다 — 분할·전체화면에서는 폭만 줄여 두 버튼 사이에 끼운다(끌어서 영상 사이 이동) */
-  body.split-on .pbar .track, body.fs-on .pbar .track, body.fs-css .pbar .track{
-    display:block; flex:0 0 56px; width:56px}
-  body.split-on .pbar{
-    left:12px; transform:none; bottom:auto; z-index:56;
-    top:calc(var(--top-h) + env(safe-area-inset-top) + var(--stage-h, 202px) - 34px);
+  body.split-on .pbar{                      /* 분할: 영상 바로 아래 띠 */
+    left:50%; right:auto; transform:translateX(-50%);
+    width:calc(var(--app-w) - 20px); bottom:auto; z-index:56;
+    top:calc(var(--top-h) + env(safe-area-inset-top) + var(--stage-h, 202px) + 2px);
   }
-  body.fs-on .pbar, body.fs-css .pbar{
-    left:12px; transform:none; z-index:46; top:auto;
+  body.split-on .sheet{                     /* 컨트롤 줄이 들어갈 만큼 목록은 조금 아래에서 시작 */
+    top:calc(var(--top-h) + env(safe-area-inset-top) + var(--stage-h, 202px) + 34px);
+  }
+  body.fs-on .pbar, body.fs-css .pbar{      /* 전체화면: 화면 폭 전체 — 오른쪽 끝은 JS가 비운다 */
+    left:10px; right:10px; width:auto; transform:none; z-index:46; top:auto;
     bottom:calc(var(--fsad-h) + env(safe-area-inset-bottom) + 6px);
   }
 
@@ -675,11 +688,13 @@
   </div>
 </header>
 
-<div class="pbar" id="pbar" aria-label="전체 위치와 10초 이동">
+<div class="pbar" id="pbar" aria-label="영상 안 위치와 10초 이동">
   <button class="skb" id="skFs" type="button" aria-label="가로 전체화면" title="가로 전체화면"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 15v5h-5M20 9V4h-5M4 15v5h5"/></svg></button>
   <button class="skb" id="skBack" type="button" aria-label="10초 뒤로" title="10초 뒤로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.8v14.4L4.5 12z"/></svg><span>10</span></button>
+  <span class="vt" id="vtCur" aria-hidden="true">0:00</span>
+  <div class="track" id="ptrack" aria-label="영상 안 위치"><div class="buf" id="pbuf"></div><div class="thumb" id="pthumb"></div></div>
+  <span class="vt" id="vtTot" aria-hidden="true">0:00</span>
   <button class="skb fwd" id="skFwd" type="button" aria-label="10초 앞으로" title="10초 앞으로"><span>10</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4.8v14.4L19.5 12z"/></svg></button>
-  <div class="track" id="ptrack"><div class="thumb" id="pthumb"></div></div>
 </div>
 <div class="fs-ad" id="fsAd" aria-label="앱 소개 (광고)"></div>
 <main class="feed" id="feed" aria-live="polite">
@@ -1282,6 +1297,7 @@
       if (box.querySelector(".touch")) return;
       var r = box.getBoundingClientRect();
       var dir = e.clientX < r.left + r.width / 2 ? -1 : 1;
+      if (vtIsAd()) return;
       seekRipple(i, dir);
       seekBy(dir * SK_STEP);
     });
@@ -1826,6 +1842,7 @@
       tapTimer = null; tapAt = 0; tapSlide = -1;
       var r = feed.getBoundingClientRect();
       var dir = (typeof x === "number" && x < r.left + r.width / 2) ? -1 : 1;
+      if (vtIsAd()) return;                     // 광고 중에는 두 번 탭 10초 이동을 하지 않는다
       seekRipple(i, dir);
       seekBy(dir * SK_STEP);
       return;
@@ -2182,39 +2199,130 @@
     updatePbar();
   }
 
-  /* 아래 스크롤바 — 위치 표시와 드래그 이동(끄는 곳은 얇은 진행 바 그 자체) */
-  var pbarEl = $("#pbar"), ptrackEl = $("#ptrack"), pthumbEl = $("#pthumb");
-  function updatePbar() {
-    var n = VIEW.length;
-    if (!n) { pthumbEl.style.width = "0"; return; }
-    var wPct = Math.max(8, 100 / n);
-    var left = n > 1 ? (idx / (n - 1)) * (100 - wPct) : 0;
-    pthumbEl.style.width = wPct + "%";
-    pthumbEl.style.left = left + "%";
+  /* ── 아래 컨트롤 줄의 타임라인 ──────────────
+     '지금 영상 안 어디쯤인지'를 보여 주고, 바를 끌거나 눌러 그 지점으로 건너뛴다(유튜브식).
+     · 전체 길이는 자료의 len(초)을 먼저 믿고, 없으면 재생기 getDuration()을 쓴다.
+       그래서 재생기가 길이를 알려 주기 전에도 0:00 / 15:03 처럼 전체 길이가 보인다.
+     · 광고가 흐르면 getDuration()이 광고 길이로 바뀐다 — 자료의 len보다 확실히 짧으면 광고로 보고
+       이 줄을 통째로 숨긴다. 그 자리에 뜨는 유튜브 '건너뛰기' 버튼을 가리지 않고, 광고에는 seekTo도 하지 않는다.
+     · 재생 중에는 0.25초마다 다시 칠한다. 끄는 동안에는 손가락만 따라가고, 손을 떼면 그때 옮긴다. */
+  var pbarEl = $("#pbar"), ptrackEl = $("#ptrack"), pthumbEl = $("#pthumb"), pbufEl = $("#pbuf");
+  var vtCurEl = $("#vtCur"), vtTotEl = $("#vtTot");
+  var vtD = 0;                                  // 지금 그려 둔 전체 길이(초)
+  var vtDragging = false, vtDragId = 0, vtDragRatio = 0;
+
+  function vtCurrent() { return appMode === "feed" ? VIEW[idx] : null; }
+  function vtEntryOf(v) { return v ? players.get(v.id) : null; }
+  function vtIsAd() {                           // 광고가 흐르는 중인가 — 자료의 길이보다 확실히 짧은 길이가 잡히면 광고
+    var v = vtCurrent(), e = vtEntryOf(v);
+    if (!v || !e || !e.player || !e.ready) return false;
+    var len = Number(v.len) || 0;
+    if (!(len > 0)) return false;
+    var d = 0;
+    try { d = e.player.getDuration() || 0; } catch (err) { return false; }
+    return d > 0 && d < len - 8;
   }
-  function pbarSeek(ev) {
-    var n = VIEW.length;
-    if (n < 2) return;
-    var r = ptrackEl.getBoundingClientRect();
-    var ratio = (ev.clientX - r.left) / (r.width || 1);
+  function vtPaint(t, d) {
+    var r = d > 0 ? Math.max(0, Math.min(1, t / d)) : 0;
+    pthumbEl.style.width = (r * 100).toFixed(2) + "%";
+    vtCurEl.textContent = fmtClock(t);
+    vtTotEl.textContent = fmtClock(d);
+  }
+  /* 전체화면에서 이 줄의 오른쪽 끝을 유튜브 광고 '건너뛰기' 버튼 자리만큼 비운다.
+     광고가 언제 시작되는지 알 수 없으므로(IFrame API가 알려 주지 않는다) 그 자리는 늘 비워 둔다. */
+  function vtSkipInset() {
+    var slide = slideAt(idx);
+    if (!slide) return 10;
+    var t = slide.querySelector(".touch"), box = slide.querySelector(".framebox");
+    if (!t || !box) return 10;
+    var w = parseFloat(t.style.getPropertyValue("--sk-w")) || 0;
+    if (!(w > 0)) return 10;                     // 구멍이 없으면(세로 영상 등) 비울 필요 없다
+    var r = parseFloat(t.style.getPropertyValue("--sk-r")) || 0;
+    var holeLeft = box.getBoundingClientRect().right - r - w;
+    return Math.max(10, Math.round(window.innerWidth - holeLeft) + 8);
+  }
+  function updatePbar() { vtTick(); }            // 영상이 바뀌면 그 영상의 길이로 바로 다시 칠한다
+  function vtTick() {
+    var v = vtCurrent();
+    if (!v) { pbarEl.style.display = ""; return; }
+    var e = vtEntryOf(v), len = Number(v.len) || 0;
+    var d = 0, t = 0, frac = 0;
+    if (e && e.player && e.ready) {
+      try { d = e.player.getDuration() || 0; } catch (err) {}
+      try { t = e.player.getCurrentTime() || 0; } catch (err) {}
+      try { frac = e.player.getVideoLoadedFraction() || 0; } catch (err) {}
+    }
+    var ad = d > 0 && len > 0 && d < len - 8;
+    pbarEl.style.display = ad ? "none" : "";      // 광고 길이가 잡힐 때는 잠시 숨긴다
+    if (ad) return;
+    if (FS) {                                      // 전체화면: 오른쪽 '건너뛰기' 자리 비우기
+      var inset = vtSkipInset() + "px";
+      if (pbarEl.style.right !== inset) pbarEl.style.right = inset;
+    } else if (pbarEl.style.right) {
+      pbarEl.style.right = "";
+    }
+    if (!(d > 0)) d = len;
+    pbufEl.style.width = (Math.max(0, Math.min(1, frac)) * 100).toFixed(1) + "%";
+    if (!(d > 0)) { pthumbEl.style.width = "0"; vtCurEl.textContent = "0:00"; vtTotEl.textContent = "0:00"; return; }
+    vtD = d;
+    if (vtDragging) return;                       // 끄는 동안에는 손가락 자리를 그대로 둔다
+    if (t > d) t = d;
+    vtPaint(t, d);
+  }
+  setInterval(vtTick, 250);
+
+  /* 바를 눌렀거나 끌어다 놓은 자리로 옮긴다. 멈춤·표지 상태였으면 그 지점부터 재생을 건다. */
+  function vtSeekRatio(ratio) {
+    var v = vtCurrent();
+    if (!v) return;
+    if (vtIsAd()) return;                         // 광고 중에는 옮기지 않는다
+    var slide = slideAt(idx);
+    if (!slide) return;
+    var e = vtEntryOf(v), d = 0;
+    if (e && e.player && e.ready) { try { d = e.player.getDuration() || 0; } catch (err) {} }
+    if (!(d > 0)) d = (Number(v.len) || 0) || vtD || 0;   // 재생기가 아직 길이를 모르면 자료의 길이로
+    if (!(d > 0)) return;
     ratio = Math.max(0, Math.min(1, ratio));
-    var target = Math.round(ratio * (n - 1));
-    if (target !== idx) goTo(target);
+    if (slide.dataset.state !== "playing") startAt(idx, false);
+    function apply(entry) {
+      if (!entry || !entry.ready) return;
+      var to = Math.max(0, Math.min(d - 0.3, ratio * d));
+      try { entry.player.seekTo(to, true); } catch (err) { return; }
+      try { entry.player.playVideo(); } catch (err) {}
+      vtPaint(to, d);
+    }
+    if (e && e.player && e.ready) { apply(e); return; }
+    ensurePlayer(idx).then(apply);
+  }
+  function vtRatioAt(x) {
+    var r = ptrackEl.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (x - r.left) / (r.width || 1)));
   }
   ptrackEl.addEventListener("pointerdown", function (ev) {
+    if (vtIsAd()) return;
     ev.preventDefault();
-    pbarSeek(ev);
+    markGesture();
+    vtDragging = true; vtDragId = ev.pointerId;
+    vtDragRatio = vtRatioAt(ev.clientX);
+    pbarEl.classList.add("drag");
     try { ptrackEl.setPointerCapture(ev.pointerId); } catch (e) {}
-    var mv = function (e2) { pbarSeek(e2); };
-    var up = function () {
-      ptrackEl.removeEventListener("pointermove", mv);
-      ptrackEl.removeEventListener("pointerup", up);
-      ptrackEl.removeEventListener("pointercancel", up);
-    };
-    ptrackEl.addEventListener("pointermove", mv);
-    ptrackEl.addEventListener("pointerup", up);
-    ptrackEl.addEventListener("pointercancel", up);
+    vtPaint(vtDragRatio * (vtD || 0), vtD);
   });
+  ptrackEl.addEventListener("pointermove", function (ev) {
+    if (!vtDragging || ev.pointerId !== vtDragId) return;
+    vtDragRatio = vtRatioAt(ev.clientX);
+    vtPaint(vtDragRatio * (vtD || 0), vtD);
+  });
+  function vtDragEnd(ev, cancel) {
+    if (!vtDragging || (ev && ev.pointerId !== vtDragId)) return;
+    vtDragging = false;
+    pbarEl.classList.remove("drag");
+    try { ptrackEl.releasePointerCapture(vtDragId); } catch (e) {}
+    if (cancel) return;
+    vtSeekRatio(vtDragRatio);
+  }
+  ptrackEl.addEventListener("pointerup", function (ev) { vtDragEnd(ev, false); });
+  ptrackEl.addEventListener("pointercancel", function (ev) { vtDragEnd(ev, true); });
 
   /* ── 10초 뒤로 / 앞으로 ─────────────────────
      지금 재생 중인 유튜브 재생기의 위치에서 ±10초로 옮긴다.
@@ -2222,15 +2330,18 @@
      · 0초 아래로는 가지 않고, 영상 끝을 넘지도 않는다(끝에서 0.3초를 남겨 다시 처음으로 튀지 않게).
      · 옮긴 위치를 짧게 알려 준다 — 전체화면에서는 바깥 토스트가 안 보여 그 안에 띄운다. */
   var SK_STEP = 10;
-  function fmtClock(t) {
+  function fmtClock(t) {                        // 0:22 · 15:03 · 1:02:03
     t = Math.max(0, Math.floor(t || 0));
-    var m = Math.floor(t / 60), s = t % 60;
-    return m + ":" + (s < 10 ? "0" : "") + s;
+    var h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+    var ss = (s < 10 ? "0" : "") + s;
+    if (h > 0) return h + ":" + (m < 10 ? "0" : "") + m + ":" + ss;
+    return m + ":" + ss;
   }
   function seekBy(sec) {
     if (appMode !== "feed" || !VIEW.length) return;
     var v = VIEW[idx], slide = slideAt(idx);
     if (!v || !slide) return;
+    if (vtIsAd()) return;                     // 광고가 흐르는 동안에는 옮기지 않는다(광고는 '건너뛰기'로)
     if (slide.dataset.state !== "playing") { toast("영상을 재생하면 10초 이동을 쓸 수 있어요"); return; }
     var e = players.get(v.id);
     if (!e || !e.player || !e.ready) { toast("영상을 준비하고 있어요 — 잠시 뒤에 눌러 주세요"); return; }
