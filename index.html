@@ -1450,13 +1450,15 @@
     var f = box.querySelector("iframe");
     var W = box.clientWidth || 0, H = box.clientHeight || 0;
     var w = f ? (f.offsetWidth || 0) : 0, h = f ? (f.offsetHeight || 0) : 0;
-    if (!W || !H || !w || !h || w > W + 1 || h > H + 1) {
+    /* 재생기가 좌우로 크게 넘칠 만큼(세로 영상) 잘려 있으면 버튼이 화면 밖이라 구멍을 두지 않는다.
+       4:3처럼 살짝 넘치는 경우에는 화면 안에 보이는 부분이 있으므로 화면 가장자리 기준으로 구멍을 둔다. */
+    if (!W || !H || !w || !h || (w - W) / 2 > 170 || (h - H) / 2 > 90) {
       t.style.setProperty("--sk-w", "0px"); t.style.setProperty("--sk-h", "0px");
       t.style.setProperty("--sk-r", "0px"); t.style.setProperty("--sk-b", "0px");
       return;
     }
-    t.style.setProperty("--sk-r", Math.round((W - w) / 2) + "px");
-    t.style.setProperty("--sk-b", Math.round((H - h) / 2) + "px");
+    t.style.setProperty("--sk-r", Math.max(0, Math.round((W - w) / 2)) + "px");
+    t.style.setProperty("--sk-b", Math.max(0, Math.round((H - h) / 2)) + "px");
     t.style.setProperty("--sk-w", Math.round(Math.min(180, Math.max(120, w * 0.5))) + "px");
     t.style.setProperty("--sk-h", Math.round(Math.min(84, Math.max(56, h * 0.3))) + "px");
   }
