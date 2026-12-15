@@ -6,7 +6,7 @@
 <title>여행파일 — 여행·풍경 한 편씩</title>
 <meta name="description" content="국내·해외 여행과 풍경 영상을 한 화면에 하나씩. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-15-v3">
+<meta name="app-build" content="2026-12-15-v4">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -70,7 +70,7 @@
     -webkit-user-select:none; user-select:none;
     display:flex; flex-direction:column; justify-content:flex-end; gap:16px;   /* 캡션은 화면 아래에 */
     padding:calc(var(--top-h) + var(--chips-h) + env(safe-area-inset-top) + 12px) 16px
-            calc(20px + env(safe-area-inset-bottom));
+            calc(38px + env(safe-area-inset-bottom));      /* 아래 10초 버튼 줄(30px)만큼 캡션을 띄운다 */
     /* 넘어가는 동안만 아주 살짝 줄고 흐려진다(--p: 중심에서 벗어난 정도 0~1). 100%면 효과 없음 */
     transform:scale(calc(1 - .035 * var(--p, 0)));
     opacity:calc(1 - .16 * var(--p, 0));
@@ -161,14 +161,47 @@
   .promo-tx b{font-size:11.5px; font-weight:600; letter-spacing:-.2px}
   .promo-tx span{font-size:10px; color:rgba(255,255,255,.5)}
 
-  /* 아래 전체 스크롤바 — 지금 위치 표시 + 손가락으로 끌어 원하는 영상으로 점프 */
+  /* 아래 전체 스크롤바 — 지금 위치 표시 + 손가락으로 끌어 원하는 영상으로 점프.
+     왼쪽에 10초 뒤로·앞으로 버튼(◀10 · 10▶)을 나란히 둔다.
+     오른쪽 아래는 유튜브 광고 '건너뛰기' 버튼 자리라 비워 둔다 — 그래서 두 버튼 모두 왼쪽에 모았다.
+     컨테이너의 빈 자리는 pointer-events:none — 그 아래 재생기 탭(건너뛰기)을 막지 않는다. */
   .pbar{position:fixed; left:50%; transform:translateX(-50%); bottom:0; z-index:40;
-    width:var(--app-w); max-width:100%; height:16px; padding:0 12px calc(env(safe-area-inset-bottom));
-    display:flex; align-items:center; box-sizing:border-box}
-  .pbar .track{position:relative; flex:1; height:3px; border-radius:2px; background:rgba(255,255,255,.14)}
+    width:var(--app-w); max-width:100%; height:30px; padding:0 12px calc(env(safe-area-inset-bottom));
+    display:flex; align-items:center; gap:8px; box-sizing:border-box; pointer-events:none}
+  .pbar .track{position:relative; flex:1; height:3px; border-radius:2px; background:rgba(255,255,255,.14);
+    pointer-events:auto; touch-action:none}
   .pbar .thumb{position:absolute; top:50%; height:3px; border-radius:2px; background:var(--accent);
     transform:translateY(-50%); min-width:24px}
-  body.fs-on .pbar, body.fs-css .pbar{display:none}
+  /* 두 번 탭 10초 이동 피드백 — 유튜브처럼 누른 쪽에 물결과 함께 "-10초/+10초" */
+  .sk-ripple{
+    position:absolute; top:50%; transform:translateY(-50%); z-index:5;
+    width:36%; height:62%; display:grid; place-items:center; border-radius:50%;
+    background:radial-gradient(circle at 50% 50%, rgba(255,255,255,.22), rgba(255,255,255,.04) 70%);
+    color:#fff; font-size:12.5px; font-weight:700; letter-spacing:-.2px;
+    opacity:0; pointer-events:none;
+  }
+  .sk-ripple.l{left:2%}
+  .sk-ripple.r{right:2%}
+  .sk-ripple.go{animation:skRipple .62s ease-out}
+  @keyframes skRipple{
+    0%{opacity:.95; transform:translateY(-50%) scale(.84)}
+    55%{opacity:.62}
+    100%{opacity:0; transform:translateY(-50%) scale(1.04)}
+  }
+  #skFs svg{fill:none; stroke:currentColor}
+  /* 분할 보기에서는 오른쪽 아래 버튼 줄(.rail)이 숨어 ⛶ 가 없다 — 컨트롤 줄에 하나 둔다 */
+  .pbar #skFs{display:none}
+  body.split-on .pbar #skFs{display:flex}
+  body.fs-on .pbar #skFs, body.fs-css .pbar #skFs{display:none}
+
+  /* 10초 이동 버튼 — 작고 반투명하게, 누르면 살짝 줄어든다 */
+  .skb{flex:none; display:flex; align-items:center; gap:3px; height:24px; padding:0 7px;
+    border-radius:999px; background:rgba(255,255,255,.11); border:1px solid rgba(255,255,255,.16);
+    color:rgba(255,255,255,.92); font-size:9.5px; font-weight:700; letter-spacing:-.1px;
+    pointer-events:auto; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px)}
+  .skb svg{width:12px; height:12px; fill:currentColor; flex:none}
+  .skb.fwd svg{transform:scaleX(-1)}
+  .skb:active{transform:scale(.93); background:rgba(255,255,255,.22)}
 
   .rail{flex:none; display:flex; flex-direction:column; gap:10px}
   .rb{
@@ -248,7 +281,7 @@
   }
   .hint.show{opacity:1}
   .toast{
-    position:fixed; z-index:60; left:50%; bottom:calc(30px + env(safe-area-inset-bottom));
+    position:fixed; z-index:60; left:50%; bottom:calc(46px + env(safe-area-inset-bottom));
     max-width:min(86vw,420px); transform:translate(-50%,16px); text-align:center;
     padding:10px 15px; border-radius:12px; font-size:12.5px; line-height:1.45;
     background:rgba(28,28,30,.94); border:1px solid var(--line); color:#fff;
@@ -535,6 +568,26 @@
   body.split-on .sheet-head{padding-top:2px}
   body.split-on .sheet-body{touch-action:pan-y}
 
+  /* ── 10초 이동 버튼 — 분할·가로 전체화면에서는 진행 바 없이 버튼만 띄운다 ──
+     분할: 영상 바로 아래(목록 손잡이 위) 왼쪽 · 전체화면: 아래 광고 줄 바로 위 왼쪽.
+     오른쪽 아래는 유튜브 광고 '건너뛰기' 버튼 자리라 절대 쓰지 않는다. */
+  body.split-on .pbar, body.fs-on .pbar, body.fs-css .pbar{
+    display:flex; width:auto; max-width:none; height:28px; padding:0 5px; gap:5px;
+    border-radius:999px; background:rgba(10,10,12,.55); border:1px solid rgba(255,255,255,.14);
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); pointer-events:none;
+  }
+  /* 진행 바도 그대로 보인다 — 분할·전체화면에서는 폭만 줄여 두 버튼 사이에 끼운다(끌어서 영상 사이 이동) */
+  body.split-on .pbar .track, body.fs-on .pbar .track, body.fs-css .pbar .track{
+    display:block; flex:0 0 56px; width:56px}
+  body.split-on .pbar{
+    left:12px; transform:none; bottom:auto; z-index:56;
+    top:calc(var(--top-h) + env(safe-area-inset-top) + var(--stage-h, 202px) - 34px);
+  }
+  body.fs-on .pbar, body.fs-css .pbar{
+    left:12px; transform:none; z-index:46; top:auto;
+    bottom:calc(var(--fsad-h) + env(safe-area-inset-bottom) + 6px);
+  }
+
   /* 전체화면(가로)에서는 목록을 통째로 숨긴다 — 분할은 전체화면이 아닐 때만 */
   body.fs-on .sheet, body.fs-css .sheet{display:none !important}
   body.fs-on .feed, body.fs-css .feed{
@@ -622,7 +675,12 @@
   </div>
 </header>
 
-<div class="pbar" id="pbar" aria-label="전체 위치"><div class="track"><div class="thumb" id="pthumb"></div></div></div>
+<div class="pbar" id="pbar" aria-label="전체 위치와 10초 이동">
+  <button class="skb" id="skFs" type="button" aria-label="가로 전체화면" title="가로 전체화면"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 15v5h-5M20 9V4h-5M4 15v5h5"/></svg></button>
+  <button class="skb" id="skBack" type="button" aria-label="10초 뒤로" title="10초 뒤로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.8v14.4L4.5 12z"/></svg><span>10</span></button>
+  <button class="skb fwd" id="skFwd" type="button" aria-label="10초 앞으로" title="10초 앞으로"><span>10</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4.8v14.4L19.5 12z"/></svg></button>
+  <div class="track" id="ptrack"><div class="thumb" id="pthumb"></div></div>
+</div>
 <div class="fs-ad" id="fsAd" aria-label="앱 소개 (광고)"></div>
 <main class="feed" id="feed" aria-live="polite">
   <div class="empty"><b>여행파일</b><p>여행 영상을 불러오는 중…</p></div>
@@ -641,7 +699,7 @@
   <div class="sheet-body" id="sheetBody"></div>
 </section>
 
-<div class="hint" id="hint">옆으로 넘기기 · 두 번 탭(또는 ⛶)하면 가로 전체화면</div>
+<div class="hint" id="hint">옆으로 넘기기 · 한 번 탭 재생/멈춤 · 두 번 탭 왼쪽 -10초·오른쪽 +10초 · ⛶ 가로 전체화면</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -1215,15 +1273,17 @@
 
     box.appendChild(img);
     box.appendChild(playBtn);
-    box.addEventListener("click", function () {
+    box.addEventListener("click", function (e) {
       if (box.querySelector(".touch")) return;      // 재생 중에는 .touch 층이 입력을 맡는다
-      scheduleTap(i);
+      scheduleTap(i, e.clientX);
     });
-    box.addEventListener("dblclick", function (e) {  // 데스크톱 느린 더블클릭 보충
+    box.addEventListener("dblclick", function (e) {  // 데스크톱 더블클릭도 유튜브처럼 좌우 10초 이동
       e.preventDefault();
-      if (Date.now() - fsToggledAt < 700) return;    // 두 번 탭에서 이미 처리됐다
       if (box.querySelector(".touch")) return;
-      toggleFullscreen(i);
+      var r = box.getBoundingClientRect();
+      var dir = e.clientX < r.left + r.width / 2 ? -1 : 1;
+      seekRipple(i, dir);
+      seekBy(dir * SK_STEP);
     });
 
     var bottom = document.createElement("div");
@@ -1707,13 +1767,13 @@
         goTo(i + (dx < 0 ? 1 : -1));                       // 전체화면 중에도 그대로 넘긴다
         return;
       }
-      if (!moved) scheduleTap(i);
+      if (!moved) scheduleTap(i, e.changedTouches[0].clientX);
     });
     node.addEventListener("click", function (e) {
       if (Date.now() - touchedAt < 600) return;   // 터치로 이미 처리했다
       markGesture();
       if (inSkipZone(node, boxOf(), e.clientX, e.clientY)) return;   // 광고 건너뛰기 자리
-      scheduleTap(i);
+      scheduleTap(i, e.clientX);
     });
   }
 
@@ -1729,6 +1789,18 @@
   var FS = null;             // {id, css} — 지금 가로 전체화면 중인 영상
   var fsToggledAt = 0;
 
+  /* ── 화면 폭이 바뀌어도 '보던 영상'을 지킨다 ─────────────────
+     전체화면에 들어가거나 나오면 .feed 폭이 세로↔가로로 크게 바뀐다. 그 순간 scrollLeft는 새 폭 기준으로
+     다른 칸을 가리키고(예: 28번째 × 폭360 = 10080 → 폭780에서는 13번째), 브라우저의 스냅도 그 칸으로 다시 붙는다.
+     그대로 두면 전체화면에서 다른 영상이 열리고, 재생기까지 새로 만들어져 처음부터 다시 재생된다.
+     그래서 전환 직후 잠깐(fsHold)은 인덱스를 다시 세지 않고 '보던 영상 id'로 자리를 되잡는다. */
+  var fsHoldId = "", fsHoldUntil = 0;
+  function fsHold(ms) { fsHoldUntil = Date.now() + (ms || 1000); }
+  function fsKeepIdx() {
+    var k = fsHoldId ? idxOfId(fsHoldId) : -1;
+    return k >= 0 ? k : idx;
+  }
+
   function fsElement() {
     return document.fullscreenElement || document.webkitFullscreenElement || null;
   }
@@ -1743,13 +1815,19 @@
     return ("ontouchstart" in window) || (navigator.maxTouchPoints || 0) > 0;
   }
 
-  /* 한 번 탭과 두 번 탭을 가르는 문지기 */
-  function scheduleTap(i) {
+  /* 한 번 탭과 두 번 탭을 가르는 문지기 — 유튜브 앱과 같은 관행으로.
+     · 한 번 탭 = 재생/일시정지
+     · 두 번 탭 = 누른 쪽 절반에 따라 10초 뒤로(왼쪽) · 10초 앞으로(오른쪽)
+     전체화면은 두 번 탭에서 빼고 ⛶ 버튼(과 화면 회전)으로만 들어간다. */
+  function scheduleTap(i, x) {
     var now = Date.now();
     if (tapTimer && tapSlide === i && now - tapAt < DOUBLE_MS) {   // 두 번째 탭
       clearTimeout(tapTimer);
       tapTimer = null; tapAt = 0; tapSlide = -1;
-      toggleFullscreen(i);
+      var r = feed.getBoundingClientRect();
+      var dir = (typeof x === "number" && x < r.left + r.width / 2) ? -1 : 1;
+      seekRipple(i, dir);
+      seekBy(dir * SK_STEP);
       return;
     }
     clearTimeout(tapTimer);
@@ -1759,6 +1837,24 @@
       markGesture();
       togglePause(i);
     }, DOUBLE_MS);
+  }
+
+  /* 두 번 탭 10초 이동 피드백 — 누른 쪽에 물결을 띄운다 */
+  function seekRipple(i, dir) {
+    var slide = slideAt(i);
+    if (!slide) return;
+    var cls = dir < 0 ? "l" : "r";
+    var el = slide.querySelector(".sk-ripple." + cls);
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "sk-ripple " + cls;
+      el.setAttribute("aria-hidden", "true");
+      slide.appendChild(el);
+    }
+    el.textContent = (dir < 0 ? "-" : "+") + SK_STEP + "초";
+    el.classList.remove("go");
+    void el.offsetWidth;            // 애니메이션을 처음부터 다시
+    el.classList.add("go");
   }
 
   function toggleFullscreen(i) {
@@ -1774,9 +1870,10 @@
     if (!slide || !v) return;
     markGesture();
     FS = { id: v.id, css: false, syncing: true };
+    fsHoldId = v.id; fsHold(1500);          // 폭이 바뀌어도 보던 영상 자리를 지킨다
     document.body.classList.add("fs-on");
     setFsSlide(i);
-    fsTip(slide, "두 번 탭하면 원래 화면으로");
+    fsTip(slide, "두 번 탭은 10초 이동 · 나가기는 오른쪽 위");
     refreshSoon();
 
     // 페이지 전체를 전체화면으로 올린다 — 넘겨도 전체화면이 유지된다
@@ -1789,12 +1886,18 @@
     setTimeout(function () {
       if (!FS) return;
       if (fsElement()) {
-        if (idx !== i) { idx = i; updateCounter(); parkExcept(i); }   // 전체화면 전환 중 흘러간 스크롤 되돌리기
-        setFsSlide(i);
+        var keep = fsKeepIdx();     // 인덱스가 아니라 '보던 영상'으로 자리를 잡는다(폭이 바뀌어 인덱스가 어긋난다)
+        if (idx !== keep) { idx = keep; updateCounter(); parkExcept(keep); }
+        setFsSlide(keep);
         lockLandscape();
-        alignTo(i);
+        alignTo(keep);
+        fsHold(1200);
         refreshSoon();
-        setTimeout(function () { if (FS) FS.syncing = false; }, 350);
+        setTimeout(function () {
+          if (!FS) return;
+          alignTo(fsKeepIdx());     // 브라우저가 새 폭으로 다시 스냅한 뒤 한 번 더 맞춘다
+          FS.syncing = false;
+        }, 350);
       } else cssFallback(slide);
     }, 300);
   }
@@ -1826,7 +1929,7 @@
     lockLandscape();
     if (isTouch()) toast("폰을 가로로 돌리면 영상이 꽉 차요");
     refreshSoon();
-    alignTo(idx);
+    alignTo(fsKeepIdx());
     setTimeout(function () { if (FS) FS.syncing = false; }, 400);
   }
 
@@ -1861,13 +1964,19 @@
 
   function finishFs() {
     if (!FS) return;
+    fsHoldId = FS.id; fsHold(1200);          // 나올 때도 폭이 바뀐다 — 보던 영상 자리를 지킨다
     FS = null;
     unlockLandscape();
     document.body.classList.remove("fs-on", "fs-css");
     Array.prototype.forEach.call(feed.querySelectorAll(".slide.fs"), function (s) {
       s.classList.remove("fs");
     });
-    setTimeout(function () { alignTo(idx); refreshFrames(); }, 40);
+    setTimeout(function () {
+      var k = fsKeepIdx();
+      if (k >= 0) { idx = k; updateCounter(); }
+      alignTo(k);
+      refreshFrames();
+    }, 40);
     refreshSoon();
     if (splitOn) splitResize();          // 전체화면에서 나오면 분할 목록도 제자리로
     // 전체화면에서 나오면 그 자리에서 자동재생 상태를 원래대로 되돌린다
@@ -1926,6 +2035,7 @@
   /* 메모리를 보고 재생기(iframe)는 현재 ±1개만 유지한다 */
   function trimPlayers() {
     var keep = {};
+    if (fsHoldId && Date.now() < fsHoldUntil) keep[fsHoldId] = 1;   // 전환 중 '보던 영상'의 재생기는 버리지 않는다(처음부터 다시 트는 일 방지)
     [idx - 1, idx, idx + 1].forEach(function (j) {
       var v = VIEW[j];
       if (v) keep[v.id] = 1;
@@ -1992,6 +2102,11 @@
     var w = feed.clientWidth || 1;
     var i = Math.max(0, Math.min(VIEW.length - 1, Math.round(feed.scrollLeft / w)));
     if (FS && FS.syncing) return;
+    /* 전체화면에 드나든 직후의 자동 스냅은 무시하고 보던 영상 자리로 되돌린다 */
+    if (Date.now() < fsHoldUntil) {
+      var hold = fsKeepIdx();
+      if (hold >= 0 && hold !== i) { i = hold; if (Math.abs(feed.scrollLeft - hold * w) > 4) jumpTo(hold); }
+    }
     if (i !== idx) { idx = i; updateCounter(); }
     if (FS) setFsSlide(idx);
     if (splitOn) syncSplitCurrent();      // 목록의 '지금 재생 중' 표시도 따라간다
@@ -2035,7 +2150,24 @@
   window.addEventListener("resize", function () {
     if (splitOn) setStage(stageH || stageDefault());
     players.forEach(function (entry) { sizeFrame(entry); });
+    maybeFsByRotation();
   });
+
+  /* 유튜브 앱처럼, 영상 보는 중에 폰을 가로로 돌리면 전체화면으로 들어간다(두 번 탭은 10초 이동으로 바뀌어
+     손으로 들어갈 길이 ⛶ 뿐이라 회전도 열어 둔다). 데스크톱 창 크기 변화에는 반응하지 않는다. */
+  var rotFsAt = 0;
+  function maybeFsByRotation() {
+    if (!isTouch() || appMode !== "feed" || (sheetOpen && !splitOn)) return;
+    if (Date.now() - rotFsAt < 800) return;
+    var land = window.innerWidth > window.innerHeight;
+    if (land && !FS) {
+      rotFsAt = Date.now();
+      enterFullscreen(idx);
+    } else if (!land && FS && FS.css) {
+      rotFsAt = Date.now();
+      exitFullscreen();               // CSS 전체화면은 세로로 돌리면 풀린다
+    }
+  }
 
   function destroyAll() {
     players.forEach(function (entry) {
@@ -2050,8 +2182,8 @@
     updatePbar();
   }
 
-  /* 아래 스크롤바 — 위치 표시와 드래그 이동 */
-  var pbarEl = $("#pbar"), pthumbEl = $("#pthumb");
+  /* 아래 스크롤바 — 위치 표시와 드래그 이동(끄는 곳은 얇은 진행 바 그 자체) */
+  var pbarEl = $("#pbar"), ptrackEl = $("#ptrack"), pthumbEl = $("#pthumb");
   function updatePbar() {
     var n = VIEW.length;
     if (!n) { pthumbEl.style.width = "0"; return; }
@@ -2063,29 +2195,75 @@
   function pbarSeek(ev) {
     var n = VIEW.length;
     if (n < 2) return;
-    var r = pbarEl.getBoundingClientRect();
-    var ratio = (ev.clientX - r.left - 12) / (r.width - 24);
+    var r = ptrackEl.getBoundingClientRect();
+    var ratio = (ev.clientX - r.left) / (r.width || 1);
     ratio = Math.max(0, Math.min(1, ratio));
     var target = Math.round(ratio * (n - 1));
     if (target !== idx) goTo(target);
   }
-  pbarEl.addEventListener("pointerdown", function (ev) {
+  ptrackEl.addEventListener("pointerdown", function (ev) {
     ev.preventDefault();
     pbarSeek(ev);
-    try { pbarEl.setPointerCapture(ev.pointerId); } catch (e) {}
+    try { ptrackEl.setPointerCapture(ev.pointerId); } catch (e) {}
     var mv = function (e2) { pbarSeek(e2); };
     var up = function () {
-      pbarEl.removeEventListener("pointermove", mv);
-      pbarEl.removeEventListener("pointerup", up);
-      pbarEl.removeEventListener("pointercancel", up);
+      ptrackEl.removeEventListener("pointermove", mv);
+      ptrackEl.removeEventListener("pointerup", up);
+      ptrackEl.removeEventListener("pointercancel", up);
     };
-    pbarEl.addEventListener("pointermove", mv);
-    pbarEl.addEventListener("pointerup", up);
-    pbarEl.addEventListener("pointercancel", up);
+    ptrackEl.addEventListener("pointermove", mv);
+    ptrackEl.addEventListener("pointerup", up);
+    ptrackEl.addEventListener("pointercancel", up);
+  });
+
+  /* ── 10초 뒤로 / 앞으로 ─────────────────────
+     지금 재생 중인 유튜브 재생기의 위치에서 ±10초로 옮긴다.
+     · 재생 중이면 옮긴 자리에서 그대로 이어서 재생한다(멈춰 있으면 멈춘 채로 둔다).
+     · 0초 아래로는 가지 않고, 영상 끝을 넘지도 않는다(끝에서 0.3초를 남겨 다시 처음으로 튀지 않게).
+     · 옮긴 위치를 짧게 알려 준다 — 전체화면에서는 바깥 토스트가 안 보여 그 안에 띄운다. */
+  var SK_STEP = 10;
+  function fmtClock(t) {
+    t = Math.max(0, Math.floor(t || 0));
+    var m = Math.floor(t / 60), s = t % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  function seekBy(sec) {
+    if (appMode !== "feed" || !VIEW.length) return;
+    var v = VIEW[idx], slide = slideAt(idx);
+    if (!v || !slide) return;
+    if (slide.dataset.state !== "playing") { toast("영상을 재생하면 10초 이동을 쓸 수 있어요"); return; }
+    var e = players.get(v.id);
+    if (!e || !e.player || !e.ready) { toast("영상을 준비하고 있어요 — 잠시 뒤에 눌러 주세요"); return; }
+    var t = 0, d = 0, playing = false;
+    try { t = e.player.getCurrentTime() || 0; } catch (err) { return; }
+    try { d = e.player.getDuration() || 0; } catch (err) {}
+    try { playing = e.player.getPlayerState() === 1; } catch (err) {}
+    var to = t + sec;
+    if (to < 0) to = 0;
+    if (d > 0 && to > d - 0.3) to = Math.max(0, d - 0.3);
+    try { e.player.seekTo(to, true); } catch (err) { return; }
+    if (playing) { try { e.player.playVideo(); } catch (err) {} }
+    var msg = (sec < 0 ? "10초 뒤로" : "10초 앞으로") + " · " + fmtClock(to);
+    if (FS) fsTip(slide, msg); else toast(msg);
+  }
+  $("#skBack").addEventListener("click", function (e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    seekBy(-SK_STEP);
+  });
+  $("#skFwd").addEventListener("click", function (e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    seekBy(SK_STEP);
+  });
+  $("#skFs").addEventListener("click", function (e) {   // 분할 보기에서도 전체화면으로 (두 번 탭은 이제 10초 이동)
+    if (e && e.stopPropagation) e.stopPropagation();
+    markGesture();
+    if (FS) { exitFullscreen(); return; }
+    toggleFullscreen(idx);
   });
 
   function goTo(i) {
     if (!VIEW.length) return;
+    fsHoldUntil = 0;                  // 사용자가 직접 옮겼으면 그 뜻을 따른다
     i = Math.max(0, Math.min(VIEW.length - 1, i));
     // 여러 칸 건너뛰기(랜덤·딥링크)는 중간 스냅에 막히므로 즉시 이동한다
     if (Math.abs(i - idx) > 1) {
