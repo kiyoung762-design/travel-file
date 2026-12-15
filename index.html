@@ -6,7 +6,7 @@
 <title>여행파일 — 여행·풍경 한 편씩</title>
 <meta name="description" content="국내·해외 여행과 풍경 영상을 한 화면에 하나씩. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-15-v1">
+<meta name="app-build" content="2026-12-15-v2">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -1076,6 +1076,10 @@
       img: "icons/ad-fun.png", name: "꿀잼파일",
       line: "예능·웃긴 영상을 한 편씩 이어 보기",
       url: "https://kiyoung762-design.github.io/fun-file/" }
+    ,{ icon: "🗂️", title: "사건파일 — 실화 범죄", sub: "실화 범죄·미스터리 한 편씩",
+      img: "icons/ad-danceshorts.png", name: "사건파일",
+      line: "실화 범죄·미스터리 스토리텔링을 한 편씩",
+      url: "https://kiyoung762-design.github.io/danceshorts/" }
   ];
   function makePromo(n) {
     var p = PROMOS[n % PROMOS.length];
@@ -1103,7 +1107,7 @@
      급똥과 서식왕을 번갈아 둔다. 영상 칸보다 크게(아이콘 88px·두 줄 문구·'지금 열기' 버튼) 둔다.
      분류·'안 본 영상만'과 상관없이 흐름에 섞이지만,
      편수(칩 숫자·"N편")에는 넣지 않는다 — 광고가 영상 수를 부풀리면 안 된다. */
-  var AD_GAP = 9;          // 영상 9칸마다 광고 1칸 (8~10 사이)
+  var AD_GAP = 6;          // 영상 6칸마다 광고 1칸 (시드 20편대에서 다른 앱 카드가 함께 보이도록)
   function makeAdCard(n) {
     var p = PROMOS[n % PROMOS.length];
     var a = document.createElement("a");
