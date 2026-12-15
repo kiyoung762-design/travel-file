@@ -90,6 +90,7 @@
   .framebox .poster{
     position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:2;
     opacity:1; transition:opacity .2s linear;          /* 재생이 실제로 시작될 때만 200ms 로 걷힌다 */
+    pointer-events:none;                               /* 표지는 그림일 뿐 — 탭은 늘 아래 재생기로 통과(투명해진 뒤에도 탭을 먹지 않게) */
   }
   .framebox .poster.off{opacity:0}
   .slide.land .framebox .poster{object-fit:contain}  /* 가로 영상 미리보기도 잘리지 않게 */
@@ -104,9 +105,17 @@
     opacity:0; transition:opacity .2s linear;  /* 실제로 재생을 시작할 때만 보인다 */
   }
   .framebox.on iframe{opacity:1}
-  /* 재생 중 제스처 층 (넘기기·일시정지·더블탭) — 오른쪽 아래 구석(170x64)은 유튜브 광고 '건너뛰기' 버튼 자리라 구멍을 뚫어 탭이 재생기로 통하게 한다 */
+  /* 재생 중 제스처 층 (넘기기·일시정지·더블탭) — 유튜브 광고 '건너뛰기' 버튼 자리에는 구멍을 뚫어
+     탭이 재생기로 통하게 한다. 구멍의 자리·크기는 재생기(iframe) 상자 기준으로 JS(markSkipZone)가
+     --sk-r/--sk-b/--sk-w/--sk-h 에 넣는다 — 가로 영상은 재생기가 화면 가운데 붙으므로 상자 구석과 다르다. */
   .touch{position:absolute; inset:0; z-index:3; touch-action:manipulation;
-    clip-path:polygon(0 0, 100% 0, 100% calc(100% - 64px), calc(100% - 170px) calc(100% - 64px), calc(100% - 170px) 100%, 0 100%)}
+    --sk-r:0px; --sk-b:0px; --sk-w:0px; --sk-h:0px;
+    clip-path:polygon(0 0, 100% 0,
+      100% calc(100% - var(--sk-b) - var(--sk-h)),
+      calc(100% - var(--sk-r) - var(--sk-w)) calc(100% - var(--sk-b) - var(--sk-h)),
+      calc(100% - var(--sk-r) - var(--sk-w)) calc(100% - var(--sk-b)),
+      calc(100% - var(--sk-r)) calc(100% - var(--sk-b)),
+      calc(100% - var(--sk-r)) 100%, 0 100%)}
 
   .play{
     position:absolute; z-index:4; left:50%; top:50%; transform:translate(-50%,-50%);
@@ -1426,6 +1435,44 @@
     f.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
     f.setAttribute("allowfullscreen", "");
     f.setAttribute("title", entry.title || "영상");
+    markSkipZone(box);
+  }
+
+  /* ── 광고 '건너뛰기' 자리 비워 두기 ─────────────
+     유튜브 광고의 건너뛰기 버튼은 재생기(iframe) 오른쪽 아래에 뜬다. 재생기는 영상 비율에 맞춰
+     상자 가운데에 꼭 맞춰지므로(가로 영상은 위아래에 검은 여백) 구멍은 상자 구석이 아니라
+     '재생기 기준' 오른쪽 아래로 잡아야 한다. 재생기가 상자보다 커서 잘려 있는 경우(세로 영상)에는
+     버튼이 화면 밖에 있어 구멍을 두지 않는다(제스처 층을 그대로 덮는다). */
+  function markSkipZone(box) {
+    if (!box) return;
+    var t = box.querySelector(".touch");
+    if (!t) return;
+    var f = box.querySelector("iframe");
+    var W = box.clientWidth || 0, H = box.clientHeight || 0;
+    var w = f ? (f.offsetWidth || 0) : 0, h = f ? (f.offsetHeight || 0) : 0;
+    if (!W || !H || !w || !h || w > W + 1 || h > H + 1) {
+      t.style.setProperty("--sk-w", "0px"); t.style.setProperty("--sk-h", "0px");
+      t.style.setProperty("--sk-r", "0px"); t.style.setProperty("--sk-b", "0px");
+      return;
+    }
+    t.style.setProperty("--sk-r", Math.round((W - w) / 2) + "px");
+    t.style.setProperty("--sk-b", Math.round((H - h) / 2) + "px");
+    t.style.setProperty("--sk-w", Math.round(Math.min(180, Math.max(120, w * 0.5))) + "px");
+    t.style.setProperty("--sk-h", Math.round(Math.min(84, Math.max(56, h * 0.3))) + "px");
+  }
+
+  /* 지금 누른 자리가 비워 둔 스킵 구역인지 — 클립으로 이미 통과되지만, 혹시 모를 경우에도
+     앱 동작(일시정지·모음 넘기기)을 하지 않게 한 번 더 막는다. */
+  function inSkipZone(node, box, x, y) {
+    if (!node || !box) return false;
+    var w = parseFloat(node.style.getPropertyValue("--sk-w")) || 0;
+    var h = parseFloat(node.style.getPropertyValue("--sk-h")) || 0;
+    if (!w || !h) return false;
+    var r = box.getBoundingClientRect();
+    var ri = parseFloat(node.style.getPropertyValue("--sk-r")) || 0;
+    var bi = parseFloat(node.style.getPropertyValue("--sk-b")) || 0;
+    return x >= r.right - ri - w && x <= r.right - ri &&
+           y >= r.bottom - bi - h && y <= r.bottom - bi;
   }
 
   function ensurePlayer(i) {
@@ -1533,6 +1580,7 @@
       touch.className = "touch";
       bindGestures(touch, i);
       box.appendChild(touch);
+      markSkipZone(box);
     }
     ensurePlayer(i).then(function (entry) {
       if (slide.dataset.state !== "playing") return;
@@ -1604,6 +1652,8 @@
 
   function bindGestures(node, i) {
     var sx = 0, sy = 0, sl = 0, moved = false, touchedAt = 0;
+    var box = null;                                 // .framebox — 스킵 구역 좌표의 기준(나중에 붙으므로 그때 찾는다)
+    function boxOf(){ return box || (box = node.parentNode); }
     node.addEventListener("touchstart", function (e) {
       sx = e.touches[0].clientX; sy = e.touches[0].clientY; sl = feed.scrollLeft; moved = false;
     }, { passive: true });
@@ -1614,6 +1664,8 @@
     node.addEventListener("touchend", function (e) {
       markGesture();
       touchedAt = Date.now();
+      var tp = e.changedTouches && e.changedTouches[0];
+      if (tp && inSkipZone(node, boxOf(), tp.clientX, tp.clientY)) return;   // 광고 건너뛰기 자리는 건드리지 않는다
       var dx = e.changedTouches[0].clientX - sx;
       var dy = e.changedTouches[0].clientY - sy;
       var slid = Math.abs(feed.scrollLeft - sl);           // 손으로 이미 옆으로 넘겼는지
@@ -1623,9 +1675,10 @@
       }
       if (!moved) scheduleTap(i);
     });
-    node.addEventListener("click", function () {
+    node.addEventListener("click", function (e) {
       if (Date.now() - touchedAt < 600) return;   // 터치로 이미 처리했다
       markGesture();
+      if (inSkipZone(node, boxOf(), e.clientX, e.clientY)) return;   // 광고 건너뛰기 자리
       scheduleTap(i);
     });
   }
