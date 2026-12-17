@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><title>travel-file embed check</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{background:#111;color:#eee;font-family:monospace;font-size:13px}#p{position:absolute;left:-9999px;width:640px;height:360px}pre{white-space:pre-wrap}</style>
+<style>body{background:#111;color:#eee;font-family:monospace;font-size:13px}#p{position:fixed;left:0;top:0;width:400px;height:225px;opacity:0.02;pointer-events:none}pre{white-space:pre-wrap}</style>
 </head><body>
 <div id="p"></div>
 <pre id="log">loading</pre>
@@ -43,8 +43,15 @@ function one(id, waitMs) {
         playerVars: { autoplay: 1, mute: 1, playsinline: 1, rel: 0, controls: 0 },
         events: {
           onReady: function(ev){
+            states.push('ready');
             try { ev.target.mute(); } catch(e) {}
             try { ev.target.playVideo(); } catch(e) {}
+            setTimeout(function(){
+              try {
+                var f = document.querySelector('#yt_' + id + ' iframe') || document.querySelector('iframe');
+                if (f) states.push('src:' + f.src.slice(0, 90));
+              } catch(e) {}
+            }, 1500);
           },
           onStateChange: function(ev){
             states.push(ev.data);
