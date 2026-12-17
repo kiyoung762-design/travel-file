@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>diag</title>
+<style>#p{width:400px;height:225px;background:#222}</style></head><body>
+<div id="p"><div id="yt1"></div></div>
+<pre id="log">boot</pre>
+<script>
+var L = [], el = document.getElementById('log'), pl = null;
+function log(s){ L.push(new Date().toISOString().slice(14,19) + ' ' + s); el.textContent = L.slice(-25).join('\n'); }
+window.onerror = function(m){ log('ERR ' + m); };
+window.addEventListener('unhandledrejection', function(e){ log('REJ ' + e.reason); });
+var id = new URLSearchParams(location.search).get('id') || 'HdgVr1uWSr0';
+log('id ' + id);
+var s = document.createElement('script');
+s.src = 'https://www.youtube.com/iframe_api';
+s.onerror = function(){ log('iframe_api onerror'); };
+s.onload = function(){ log('iframe_api onload, YT=' + (typeof YT)); };
+document.head.appendChild(s);
+window.onYouTubeIframeAPIReady = function(){
+  log('API ready');
+  try {
+    pl = new YT.Player('yt1', {
+      videoId: id, width: 400, height: 225,
+      playerVars: { autoplay: 1, mute: 1, playsinline: 1, rel: 0 },
+      events: {
+        onReady: function(e){ log('onReady'); try { e.target.mute(); e.target.playVideo(); } catch(x){ log('play err ' + x); } },
+        onStateChange: function(e){ log('state ' + e.data); },
+        onError: function(e){ log('error ' + e.data); }
+      }
+    });
+    log('player created, type=' + typeof pl + ' hasState=' + (pl && typeof pl.getPlayerState));
+  } catch(e){ log('create exc ' + e); }
+};
+setInterval(function(){
+  var f = document.querySelectorAll('iframe');
+  var st = 'n/a';
+  try { if (pl && pl.getPlayerState) st = pl.getPlayerState(); } catch(e) { st = 'ex'; }
+  log('tick state=' + st + ' frames=' + f.length + (f.length ? ' src=' + (f[0].src || '').slice(0, 70) : ''));
+}, 3000);
+</script>
+</body></html>
