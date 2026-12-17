@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>travel-file embed check</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{background:#111;color:#eee;font-family:monospace;font-size:13px}#p{position:absolute;left:-9999px;width:640px;height:360px}pre{white-space:pre-wrap}</style>
+</head><body>
+<div id="p"></div>
+<pre id="log">loading</pre>
+<script>
+window.__out = {};
+var results = window.__out;
+var cur = null, timer = null, states = [], errors = [];
+
+function loadAPI() {
+  return new Promise(function(res){
+    if (window.YT && window.YT.Player) return res();
+    window.onYouTubeIframeAPIReady = function(){ res(); };
+    var s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(s);
+  });
+}
+
+function one(id, waitMs) {
+  return new Promise(function(resolve){
+    states = []; errors = [];
+    var host = document.getElementById('p');
+    host.innerHTML = '';
+    var d = document.createElement('div'); d.id = 'yt_' + id; host.appendChild(d);
+    var done = false;
+    function finish(tag) {
+      if (done) return; done = true;
+      clearTimeout(timer);
+      var st = { id: id, states: states.slice(), errors: errors.slice(), final: tag };
+      try { if (cur && cur.getDuration) st.dur = Math.round(cur.getDuration()); } catch(e) {}
+      try { if (cur && cur.destroy) cur.destroy(); } catch(e) {}
+      cur = null;
+      results[id] = st;
+      resolve(st);
+    }
+    try {
+      cur = new YT.Player('yt_' + id, {
+        videoId: id, width: 640, height: 360,
+        playerVars: { autoplay: 1, mute: 1, playsinline: 1, rel: 0, controls: 0 },
+        events: {
+          onReady: function(ev){
+            try { ev.target.mute(); } catch(e) {}
+            try { ev.target.playVideo(); } catch(e) {}
+          },
+          onStateChange: function(ev){
+            states.push(ev.data);
+            if (ev.data === 1) { setTimeout(function(){ finish('played'); }, 1200); }
+          },
+          onError: function(ev){ errors.push(ev.data); finish('error' + ev.data); }
+        }
+      });
+    } catch (e) { errors.push(String(e)); finish('exc'); }
+    timer = setTimeout(function(){
+      if (done) return;
+      var s = [];
+      try { if (cur && cur.getPlayerState) s.push(cur.getPlayerState()); } catch(e) {}
+      states = states.concat(s);
+      finish(s.indexOf(1) >= 0 ? 'played_late' : (s.indexOf(3) >= 0 ? 'buffering' : 'timeout'));
+    }, waitMs || 9000);
+  });
+}
+
+window.__run = async function(ids, waitMs) {
+  await loadAPI();
+  for (var i = 0; i < ids.length; i++) {
+    await one(ids[i], waitMs);
+    document.getElementById('log').textContent = 'PROGRESS ' + (i + 1) + '/' + ids.length + ' ' + ids[i] + ' ' + JSON.stringify(results[ids[i]]);
+  }
+  document.getElementById('log').textContent = 'DONE ' + ids.length + '\n' + JSON.stringify(results, null, 1);
+  return results;
+};
+
+(function(){
+  var q = new URLSearchParams(location.search).get('ids') || '';
+  var ids = q.split(',').map(function(s){return s.trim();}).filter(Boolean);
+  var w = parseInt(new URLSearchParams(location.search).get('wait') || '8000', 10);
+  if (ids.length) window.__run(ids, w);
+})();
+</script>
+</body></html>
